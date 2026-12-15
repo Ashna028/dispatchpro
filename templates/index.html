@@ -1,0 +1,576 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>DispatchPro — Truck Dispatch Management</title>
+<style>
+  :root{
+    --bg:#070b14; --panel:rgba(255,255,255,.045); --panel2:rgba(255,255,255,.07);
+    --line:rgba(255,255,255,.09); --text:#eef2ff; --muted:#93a0bd;
+    --accent:#ffb020; --accent2:#ff7a18; --teal:#2dd4bf; --blue:#60a5fa;
+    --green:#34d399; --red:#fb7185; --violet:#a78bfa; --radius:18px;
+  }
+  *{box-sizing:border-box;margin:0;padding:0}
+  body{font-family:"Segoe UI",system-ui,-apple-system,Roboto,Helvetica,Arial,sans-serif;
+    background:var(--bg);color:var(--text);min-height:100vh;overflow-x:hidden}
+  body::before{content:"";position:fixed;inset:0;z-index:-2;
+    background:
+      radial-gradient(900px 500px at 85% -10%,rgba(255,176,32,.16),transparent 60%),
+      radial-gradient(800px 520px at -10% 30%,rgba(96,165,250,.14),transparent 60%),
+      radial-gradient(700px 500px at 55% 115%,rgba(45,212,191,.10),transparent 60%),
+      linear-gradient(160deg,#070b14,#0a1020 55%,#070b14)}
+  body::after{content:"";position:fixed;inset:0;z-index:-1;opacity:.35;
+    background-image:linear-gradient(rgba(255,255,255,.025) 1px,transparent 1px),
+      linear-gradient(90deg,rgba(255,255,255,.025) 1px,transparent 1px);
+    background-size:44px 44px;
+    mask-image:radial-gradient(ellipse at 50% 0%,black 30%,transparent 75%)}
+  button{font-family:inherit;cursor:pointer;border:none}
+  input,select{font-family:inherit;color:var(--text);background:rgba(255,255,255,.06);
+    border:1px solid var(--line);border-radius:12px;padding:11px 14px;font-size:14px;outline:none;width:100%}
+  input:focus,select:focus{border-color:var(--accent);box-shadow:0 0 0 3px rgba(255,176,32,.18)}
+  select option{background:#0d1424}
+  label{font-size:12px;font-weight:600;letter-spacing:.06em;text-transform:uppercase;color:var(--muted);display:block;margin-bottom:6px}
+
+  /* ---------- login ---------- */
+  #loginView{min-height:100vh;display:flex;align-items:center;justify-content:center;padding:24px}
+  .login-card{width:min(960px,100%);display:grid;grid-template-columns:1.15fr 1fr;
+    background:linear-gradient(150deg,rgba(255,255,255,.07),rgba(255,255,255,.02));
+    border:1px solid var(--line);border-radius:26px;overflow:hidden;
+    box-shadow:0 40px 90px rgba(0,0,0,.55);backdrop-filter:blur(14px)}
+  .login-hero{padding:52px 46px;background:
+      linear-gradient(160deg,rgba(255,176,32,.20),rgba(255,122,24,.05) 55%,transparent),
+      url("https://images.unsplash.com/photo-1519003722824-194d4455a60c?auto=format&fit=crop&w=1200&q=70") center/cover}
+  .login-hero h1{font-size:44px;line-height:1.05;letter-spacing:-.02em}
+  .login-hero h1 span{background:linear-gradient(90deg,var(--accent),var(--accent2));
+    -webkit-background-clip:text;background-clip:text;color:transparent}
+  .login-hero p{color:#dbe4ff;margin-top:16px;font-size:16px;line-height:1.6;max-width:400px}
+  .hero-stats{display:flex;gap:26px;margin-top:38px}
+  .hero-stats b{font-size:22px;display:block}
+  .hero-stats small{color:#c3cdea;font-size:12px;letter-spacing:.05em;text-transform:uppercase}
+  .login-form{padding:52px 44px;display:flex;flex-direction:column;justify-content:center}
+  .logo{display:flex;align-items:center;gap:12px;font-weight:800;font-size:20px;letter-spacing:-.01em}
+  .logo-mark{width:40px;height:40px;border-radius:12px;display:grid;place-items:center;
+    background:linear-gradient(135deg,var(--accent),var(--accent2));color:#1a1206;
+    box-shadow:0 10px 24px rgba(255,150,20,.35)}
+  .login-form h2{font-size:26px;margin:26px 0 6px}
+  .login-form .sub{color:var(--muted);font-size:14px;margin-bottom:26px}
+  .field{margin-bottom:16px}
+  .btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;
+    padding:12px 20px;border-radius:13px;font-weight:700;font-size:14px;transition:.18s}
+  .btn-primary{background:linear-gradient(135deg,var(--accent),var(--accent2));color:#1a1206;
+    box-shadow:0 12px 28px rgba(255,150,20,.30)}
+  .btn-primary:hover{transform:translateY(-1px);box-shadow:0 16px 34px rgba(255,150,20,.42)}
+  .btn-ghost{background:var(--panel2);color:var(--text);border:1px solid var(--line)}
+  .btn-ghost:hover{background:rgba(255,255,255,.12)}
+  .btn-block{width:100%}
+  .demo-hint{margin-top:18px;padding:12px 14px;border:1px dashed rgba(255,176,32,.45);
+    border-radius:12px;font-size:13px;color:#ffd98a;background:rgba(255,176,32,.07);text-align:center}
+  .error{color:var(--red);font-size:13px;min-height:18px;margin-top:10px;text-align:center}
+
+  /* ---------- app shell ---------- */
+  #appView{display:none;grid-template-columns:248px 1fr;min-height:100vh}
+  aside{padding:28px 20px;border-right:1px solid var(--line);
+    background:rgba(10,15,28,.55);backdrop-filter:blur(12px);
+    display:flex;flex-direction:column;gap:6px;position:sticky;top:0;height:100vh}
+  aside .logo{margin-bottom:34px;padding:0 6px}
+  .nav-btn{display:flex;align-items:center;gap:12px;padding:12px 14px;border-radius:13px;
+    background:transparent;color:var(--muted);font-size:15px;font-weight:600;text-align:left;transition:.15s}
+  .nav-btn:hover{color:var(--text);background:var(--panel)}
+  .nav-btn.active{color:#1a1206;background:linear-gradient(135deg,var(--accent),var(--accent2));
+    box-shadow:0 10px 24px rgba(255,150,20,.28)}
+  .side-foot{margin-top:auto;padding:16px;border-radius:16px;background:var(--panel);border:1px solid var(--line)}
+  .side-foot b{font-size:14px}
+  .side-foot p{color:var(--muted);font-size:12.5px;margin:4px 0 12px;line-height:1.5}
+  main{padding:32px clamp(20px,4vw,44px) 56px;max-width:1280px;width:100%;margin:0 auto}
+  .topbar{display:flex;flex-wrap:wrap;gap:16px;align-items:center;justify-content:space-between;margin-bottom:28px}
+  .topbar h1{font-size:30px;letter-spacing:-.02em}
+  .topbar p{color:var(--muted);font-size:14px;margin-top:4px}
+  .top-actions{display:flex;gap:10px;flex-wrap:wrap}
+
+  .kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:16px;margin-bottom:20px}
+  .kpi{padding:22px;border-radius:var(--radius);background:var(--panel);border:1px solid var(--line);
+    backdrop-filter:blur(10px);position:relative;overflow:hidden;transition:.2s}
+  .kpi:hover{transform:translateY(-3px);border-color:rgba(255,255,255,.18)}
+  .kpi::before{content:"";position:absolute;inset:0 0 auto 0;height:3px;
+    background:linear-gradient(90deg,var(--accent),transparent)}
+  .kpi small{color:var(--muted);font-size:12px;font-weight:700;letter-spacing:.07em;text-transform:uppercase}
+  .kpi .value{font-size:32px;font-weight:800;letter-spacing:-.02em;margin:8px 0 4px}
+  .kpi .note{color:var(--muted);font-size:13px}
+  .kpi .note b{color:var(--teal)}
+
+  .grid-2{display:grid;grid-template-columns:1.7fr 1fr;gap:16px;margin-bottom:20px}
+  .card{padding:24px;border-radius:var(--radius);background:var(--panel);
+    border:1px solid var(--line);backdrop-filter:blur(10px)}
+  .card h3{font-size:16px;margin-bottom:4px}
+  .card .card-sub{color:var(--muted);font-size:13px;margin-bottom:18px}
+  .chart{display:flex;align-items:flex-end;gap:10px;height:190px;padding-top:14px}
+  .bar-wrap{flex:1;display:flex;flex-direction:column;align-items:center;gap:8px;height:100%;justify-content:flex-end}
+  .bar{width:100%;max-width:44px;border-radius:9px 9px 4px 4px;min-height:6px;
+    background:linear-gradient(180deg,var(--accent),rgba(255,122,24,.35));
+    transition:height .7s cubic-bezier(.2,.8,.2,1);position:relative}
+  .bar:hover{filter:brightness(1.2)}
+  .bar-wrap small{color:var(--muted);font-size:10.5px;white-space:nowrap}
+  .bar-wrap .amt{font-size:11px;font-weight:700;color:#ffd98a}
+  .status-row{display:flex;align-items:center;gap:12px;margin-bottom:14px;font-size:14px}
+  .status-row .name{width:96px;color:var(--muted);font-weight:600}
+  .track{flex:1;height:9px;border-radius:99px;background:rgba(255,255,255,.07);overflow:hidden}
+  .fill{height:100%;border-radius:99px;transition:width .7s cubic-bezier(.2,.8,.2,1)}
+  .status-row b{width:26px;text-align:right}
+  .driver-rank{display:flex;align-items:center;gap:14px;padding:11px 0;border-bottom:1px solid var(--line)}
+  .driver-rank:last-child{border-bottom:none}
+  .avatar{width:42px;height:42px;border-radius:50%;display:grid;place-items:center;font-weight:800;
+    font-size:14px;color:#0b0f1a;flex:none}
+  .driver-rank .who{flex:1;min-width:0}
+  .driver-rank .who b{display:block;font-size:14.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .driver-rank .who small{color:var(--muted);font-size:12.5px}
+  .driver-rank .gross{font-weight:800;color:#ffd98a}
+
+  .toolbar{display:flex;flex-wrap:wrap;gap:10px;margin-bottom:16px}
+  .toolbar .search{flex:1;min-width:220px}
+  .chip{padding:9px 16px;border-radius:99px;background:var(--panel);border:1px solid var(--line);
+    color:var(--muted);font-weight:600;font-size:13px;transition:.15s}
+  .chip:hover{color:var(--text)}
+  .chip.active{background:linear-gradient(135deg,var(--accent),var(--accent2));color:#1a1206;border-color:transparent}
+  .table-wrap{overflow-x:auto;border-radius:var(--radius);border:1px solid var(--line);background:var(--panel)}
+  table{width:100%;border-collapse:collapse;font-size:14px;min-width:880px}
+  th{text-align:left;padding:15px 16px;color:var(--muted);font-size:11.5px;letter-spacing:.07em;
+    text-transform:uppercase;border-bottom:1px solid var(--line);white-space:nowrap}
+  td{padding:15px 16px;border-bottom:1px solid rgba(255,255,255,.05);vertical-align:middle}
+  tr:last-child td{border-bottom:none}
+  tbody tr{transition:.12s}
+  tbody tr:hover{background:rgba(255,255,255,.035)}
+  .lane b{display:block;font-size:14.5px}
+  .lane small{color:var(--muted);font-size:12.5px}
+  .money{font-weight:800;color:#ffd98a;white-space:nowrap}
+  .rpm{color:var(--teal);font-weight:700;font-size:12.5px}
+  .pill{display:inline-block;padding:5px 12px;border-radius:99px;font-size:12px;font-weight:700;white-space:nowrap}
+  .pill-Booked{background:rgba(96,165,250,.16);color:#93c5fd}
+  .pill-Dispatched{background:rgba(167,139,250,.16);color:#c4b5fd}
+  .pill-InTransit{background:rgba(255,176,32,.16);color:#ffd98a}
+  .pill-Delivered{background:rgba(52,211,153,.16);color:#6ee7b7}
+  .pill-Invoiced{background:rgba(45,212,191,.16);color:#5eead4}
+  .pill-Available{background:rgba(52,211,153,.16);color:#6ee7b7}
+  .pill-OnLoad{background:rgba(255,176,32,.16);color:#ffd98a}
+  .pill-HomeTime{background:rgba(148,163,184,.18);color:#cbd5e1}
+  .row-actions{display:flex;gap:6px;white-space:nowrap}
+  .mini{padding:7px 12px;border-radius:9px;font-size:12.5px;font-weight:700;
+    background:var(--panel2);color:var(--text);border:1px solid var(--line)}
+  .mini:hover{background:rgba(255,255,255,.14)}
+  .mini.danger{color:var(--red)}
+  .empty{padding:52px 20px;text-align:center;color:var(--muted)}
+  .empty b{color:var(--text);display:block;font-size:17px;margin-bottom:6px}
+
+  .drivers-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,1fr));gap:16px}
+  .driver-card{padding:22px;border-radius:var(--radius);background:var(--panel);
+    border:1px solid var(--line);transition:.2s}
+  .driver-card:hover{transform:translateY(-3px);border-color:rgba(255,255,255,.18)}
+  .driver-head{display:flex;gap:14px;align-items:center;margin-bottom:16px}
+  .driver-head .avatar{width:52px;height:52px;font-size:17px}
+  .driver-head b{font-size:16.5px;display:block}
+  .driver-head small{color:var(--muted)}
+  .driver-stats{display:grid;grid-template-columns:1fr 1fr 1fr;gap:10px;margin:16px 0}
+  .driver-stats div{background:rgba(255,255,255,.04);border-radius:12px;padding:11px;text-align:center}
+  .driver-stats b{display:block;font-size:15px}
+  .driver-stats small{color:var(--muted);font-size:11px;text-transform:uppercase;letter-spacing:.05em}
+  .driver-foot{display:flex;justify-content:space-between;align-items:center;gap:10px}
+
+  /* ---------- modal + toast ---------- */
+  .overlay{position:fixed;inset:0;background:rgba(4,7,14,.72);backdrop-filter:blur(6px);
+    display:none;align-items:center;justify-content:center;padding:20px;z-index:50}
+  .overlay.open{display:flex}
+  .modal{width:min(620px,100%);max-height:92vh;overflow-y:auto;border-radius:24px;padding:32px;
+    background:linear-gradient(160deg,#131c31,#0c1322);border:1px solid var(--line);
+    box-shadow:0 40px 90px rgba(0,0,0,.6);animation:rise .25s cubic-bezier(.2,.8,.2,1)}
+  @keyframes rise{from{opacity:0;transform:translateY(16px)}to{opacity:1;transform:none}}
+  .modal h2{font-size:22px;margin-bottom:6px}
+  .modal .sub{color:var(--muted);font-size:14px;margin-bottom:24px}
+  .form-grid{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+  .form-grid .full{grid-column:1/-1}
+  .modal-actions{display:flex;gap:10px;justify-content:flex-end;margin-top:26px}
+  #toast{position:fixed;bottom:26px;left:50%;transform:translate(-50%,80px);z-index:60;
+    background:#16203a;border:1px solid rgba(255,176,32,.4);color:var(--text);
+    padding:14px 22px;border-radius:14px;font-weight:600;font-size:14px;
+    box-shadow:0 20px 50px rgba(0,0,0,.5);transition:.35s cubic-bezier(.2,.8,.2,1);opacity:0}
+  #toast.show{transform:translate(-50%,0);opacity:1}
+
+  @media (max-width:920px){
+    .login-card{grid-template-columns:1fr}
+    .login-hero{padding:36px 30px}
+    .login-hero h1{font-size:32px}
+    #appView{grid-template-columns:1fr}
+    aside{position:static;height:auto;flex-direction:row;flex-wrap:wrap;align-items:center}
+    aside .logo{margin:0 14px 0 0}
+    .side-foot{display:none}
+    .grid-2{grid-template-columns:1fr}
+    .form-grid{grid-template-columns:1fr}
+  }
+</style>
+</head>
+<body>
+
+<!-- ================= LOGIN ================= -->
+<section id="loginView">
+  <div class="login-card">
+    <div class="login-hero">
+      <h1>Every load.<br>Every driver.<br><span>One dashboard.</span></h1>
+      <p>DispatchPro gives small dispatch companies a clean command centre for
+         booking loads, tracking drivers plus watching revenue grow in real time.</p>
+      <div class="hero-stats">
+        <div><b>$2.40+</b><small>Avg rate / mile</small></div>
+        <div><b>5 stages</b><small>Load pipeline</small></div>
+        <div><b>1 click</b><small>CSV export</small></div>
+      </div>
+    </div>
+    <div class="login-form">
+      <div class="logo"><span class="logo-mark">▸</span> DispatchPro</div>
+      <h2>Welcome back</h2>
+      <p class="sub">Sign in to your dispatch board.</p>
+      <div class="field"><label for="username">Username</label>
+        <input id="username" value="admin" autocomplete="username"></div>
+      <div class="field"><label for="password">Password</label>
+        <input id="password" type="password" value="dispatch123" autocomplete="current-password"></div>
+      <button class="btn btn-primary btn-block" id="loginBtn">Sign in to dashboard</button>
+      <div class="error" id="loginError"></div>
+      <div class="demo-hint">Demo account — username <b>admin</b> · password <b>dispatch123</b></div>
+    </div>
+  </div>
+</section>
+
+<!-- ================= APP ================= -->
+<div id="appView">
+  <aside>
+    <div class="logo"><span class="logo-mark">▸</span> DispatchPro</div>
+    <button class="nav-btn active" data-view="dashboard">◈&nbsp; Dashboard</button>
+    <button class="nav-btn" data-view="loads">▤&nbsp; Loads</button>
+    <button class="nav-btn" data-view="drivers">◉&nbsp; Drivers</button>
+    <div class="side-foot">
+      <b id="sideUser">Signed in</b>
+      <p>Your board updates live as loads move from booked to invoiced.</p>
+      <button class="btn btn-ghost btn-block" id="logoutBtn">Sign out</button>
+    </div>
+  </aside>
+
+  <main>
+    <!-- dashboard -->
+    <section id="view-dashboard">
+      <div class="topbar">
+        <div><h1>Dispatch Dashboard</h1><p id="dashDate"></p></div>
+        <div class="top-actions">
+          <a class="btn btn-ghost" href="/api/export.csv" style="text-decoration:none">Export CSV</a>
+          <button class="btn btn-primary" data-open="loadModal">+ Book a load</button>
+        </div>
+      </div>
+      <div class="kpis" id="kpis"></div>
+      <div class="grid-2">
+        <div class="card">
+          <h3>Revenue by pickup day</h3>
+          <p class="card-sub">Gross load revenue across the latest pickup days.</p>
+          <div class="chart" id="chart"></div>
+        </div>
+        <div class="card">
+          <h3>Load pipeline</h3>
+          <p class="card-sub">Where every load sits right now.</p>
+          <div id="pipeline"></div>
+        </div>
+      </div>
+      <div class="card">
+        <h3>Top earning drivers</h3>
+        <p class="card-sub">Ranked by gross revenue booked under each driver.</p>
+        <div id="topDrivers"></div>
+      </div>
+    </section>
+
+    <!-- loads -->
+    <section id="view-loads" hidden>
+      <div class="topbar">
+        <div><h1>Loads</h1><p>Book, assign plus move loads through the pipeline.</p></div>
+        <div class="top-actions">
+          <a class="btn btn-ghost" href="/api/export.csv" style="text-decoration:none">Export CSV</a>
+          <button class="btn btn-primary" data-open="loadModal">+ Book a load</button>
+        </div>
+      </div>
+      <div class="toolbar">
+        <input class="search" id="loadSearch" placeholder="Search lane, broker, driver or reference...">
+        <span id="statusChips"></span>
+      </div>
+      <div class="table-wrap"><table>
+        <thead><tr><th>Reference</th><th>Lane</th><th>Pickup</th><th>Rate</th>
+          <th>Driver</th><th>Status</th><th>Actions</th></tr></thead>
+        <tbody id="loadsBody"></tbody>
+      </table><div class="empty" id="loadsEmpty" hidden>
+        <b>No loads match</b>Try a different search or book a new load.</div></div>
+    </section>
+
+    <!-- drivers -->
+    <section id="view-drivers" hidden>
+      <div class="topbar">
+        <div><h1>Drivers</h1><p>Your fleet roster with earnings at a glance.</p></div>
+        <button class="btn btn-primary" data-open="driverModal">+ Add driver</button>
+      </div>
+      <div class="drivers-grid" id="driversGrid"></div>
+    </section>
+  </main>
+</div>
+
+<!-- ================= LOAD MODAL ================= -->
+<div class="overlay" id="loadModal">
+  <div class="modal">
+    <h2>Book a new load</h2>
+    <p class="sub">Rate per mile plus driver pay calculate automatically.</p>
+    <form id="loadForm"><div class="form-grid">
+      <div><label>Origin</label><input name="origin" placeholder="Dallas, TX" required></div>
+      <div><label>Destination</label><input name="destination" placeholder="Memphis, TN" required></div>
+      <div><label>Pickup date</label><input name="pickup_date" type="date" required></div>
+      <div><label>Delivery date</label><input name="delivery_date" type="date"></div>
+      <div><label>Rate ($)</label><input name="rate" type="number" min="1" step="0.01" placeholder="1650" required></div>
+      <div><label>Miles</label><input name="miles" type="number" min="1" step="1" placeholder="452" required></div>
+      <div><label>Equipment</label><select name="equipment">
+        <option>Dry Van</option><option>Reefer</option><option>Flatbed</option>
+        <option>Step Deck</option><option>Power Only</option><option>Box Truck</option></select></div>
+      <div><label>Driver</label><select name="driver_id" id="loadDriverSelect"></select></div>
+      <div class="full"><label>Broker</label><input name="broker" placeholder="BlueLine Logistics"></div>
+    </div>
+    <div class="error" id="loadError"></div>
+    <div class="modal-actions">
+      <button type="button" class="btn btn-ghost" data-close>Cancel</button>
+      <button type="submit" class="btn btn-primary">Book load</button>
+    </div></form>
+  </div>
+</div>
+
+<!-- ================= DRIVER MODAL ================= -->
+<div class="overlay" id="driverModal">
+  <div class="modal">
+    <h2>Add a driver</h2>
+    <p class="sub">New drivers join the board as Available.</p>
+    <form id="driverForm"><div class="form-grid">
+      <div class="full"><label>Full name</label><input name="name" placeholder="Marcus Reed" required></div>
+      <div><label>Phone</label><input name="phone" placeholder="(214) 555-0142"></div>
+      <div><label>Home base</label><input name="home_base" placeholder="Dallas, TX"></div>
+      <div><label>Equipment</label><select name="equipment">
+        <option>Dry Van</option><option>Reefer</option><option>Flatbed</option>
+        <option>Step Deck</option><option>Power Only</option><option>Box Truck</option></select></div>
+      <div><label>Pay percent (%)</label><input name="pay_percent" type="number" min="50" max="100" step="0.5" value="88"></div>
+    </div>
+    <div class="error" id="driverError"></div>
+    <div class="modal-actions">
+      <button type="button" class="btn btn-ghost" data-close>Cancel</button>
+      <button type="submit" class="btn btn-primary">Add driver</button>
+    </div></form>
+  </div>
+</div>
+
+<div id="toast"></div>
+
+<script>
+const $ = s => document.querySelector(s);
+const money = n => "$" + Number(n).toLocaleString(undefined,{maximumFractionDigits:0});
+const STATUSES = ["Booked","Dispatched","In Transit","Delivered","Invoiced"];
+const STATUS_COLORS = {Booked:"#60a5fa",Dispatched:"#a78bfa","In Transit":"#ffb020",Delivered:"#34d399",Invoiced:"#2dd4bf"};
+const AVATAR_COLORS = ["#ffb020","#2dd4bf","#60a5fa","#a78bfa","#fb7185","#34d399"];
+let state = {loads:[], drivers:[], filter:"All"};
+
+function toast(msg){
+  const t = $("#toast"); t.textContent = msg; t.classList.add("show");
+  setTimeout(()=>t.classList.remove("show"), 3200);
+}
+async function api(path, options={}){
+  const res = await fetch(path, {headers:{"Content-Type":"application/json"}, ...options});
+  const data = await res.json().catch(()=>({}));
+  if(!res.ok) throw new Error(data.error || "Something went wrong.");
+  return data;
+}
+function initials(name){ return name.split(" ").map(w=>w[0]).slice(0,2).join("").toUpperCase(); }
+function avatar(name, i){
+  return `<span class="avatar" style="background:${AVATAR_COLORS[i % AVATAR_COLORS.length]}">${initials(name)}</span>`;
+}
+function pill(status){ return `<span class="pill pill-${status.replace(/\s/g,"")}">${status}</span>`; }
+function fmtDate(iso){
+  return new Date(iso + "T12:00:00").toLocaleDateString(undefined,{month:"short",day:"numeric"});
+}
+
+/* ---------- auth ---------- */
+async function enterApp(username){
+  $("#loginView").style.display = "none";
+  $("#appView").style.display = "grid";
+  $("#sideUser").textContent = "Signed in as " + username;
+  $("#dashDate").textContent = new Date().toLocaleDateString(undefined,
+    {weekday:"long", month:"long", day:"numeric", year:"numeric"}) + " · live board";
+  await refreshAll();
+}
+$("#loginBtn").addEventListener("click", async () => {
+  try{
+    const data = await api("/api/login", {method:"POST", body:JSON.stringify({
+      username:$("#username").value, password:$("#password").value})});
+    $("#loginError").textContent = "";
+    enterApp(data.username);
+  }catch(e){ $("#loginError").textContent = e.message; }
+});
+$("#password").addEventListener("keydown", e => { if(e.key === "Enter") $("#loginBtn").click(); });
+$("#logoutBtn").addEventListener("click", async () => {
+  await api("/api/logout", {method:"POST"});
+  location.reload();
+});
+
+/* ---------- navigation ---------- */
+document.querySelectorAll(".nav-btn").forEach(btn => btn.addEventListener("click", () => {
+  document.querySelectorAll(".nav-btn").forEach(b => b.classList.toggle("active", b === btn));
+  ["dashboard","loads","drivers"].forEach(v =>
+    $("#view-" + v).hidden = v !== btn.dataset.view);
+}));
+
+/* ---------- dashboard ---------- */
+async function loadDashboard(){
+  const d = await api("/api/dashboard");
+  const k = d.kpis;
+  $("#kpis").innerHTML = [
+    ["Gross revenue", money(k.total_revenue), `<b>${k.total_loads}</b> loads booked in total`],
+    ["Dispatch fees earned", money(k.dispatch_fees), "Your cut after driver pay"],
+    ["Active loads", k.active_loads, `<b>${k.delivered_loads}</b> delivered or invoiced`],
+    ["Average rate / mile", "$" + k.avg_rpm.toFixed(2), `across <b>${k.total_miles.toLocaleString()}</b> miles`],
+    ["Drivers available", k.drivers_available + " / " + k.drivers_total, "Ready for the next booking"],
+  ].map(([label,value,note]) =>
+    `<div class="kpi"><small>${label}</small><div class="value">${value}</div>
+     <div class="note">${note}</div></div>`).join("");
+
+  const max = Math.max(...d.chart.map(c => c.revenue), 1);
+  $("#chart").innerHTML = d.chart.map(c =>
+    `<div class="bar-wrap"><span class="amt">${money(c.revenue)}</span>
+       <div class="bar" style="height:${Math.max(6, c.revenue / max * 130)}px"
+            title="${fmtDate(c.date)} · ${money(c.revenue)}"></div>
+       <small>${fmtDate(c.date)}</small></div>`).join("");
+
+  const total = Math.max(k.total_loads, 1);
+  $("#pipeline").innerHTML = STATUSES.map(s =>
+    `<div class="status-row"><span class="name">${s}</span>
+       <div class="track"><div class="fill" style="width:${d.status_counts[s]/total*100}%;
+         background:${STATUS_COLORS[s]}"></div></div>
+       <b>${d.status_counts[s]}</b></div>`).join("");
+
+  $("#topDrivers").innerHTML = d.top_drivers.map((t,i) =>
+    `<div class="driver-rank">${avatar(t.name,i)}
+       <div class="who"><b>${t.name}</b><small>${t.loads} load${t.loads>1?"s":""} booked</small></div>
+       <span class="gross">${money(t.gross)}</span></div>`).join("")
+    || `<p style="color:var(--muted)">No loads booked yet.</p>`;
+}
+
+/* ---------- loads ---------- */
+function renderChips(){
+  $("#statusChips").innerHTML = ["All", ...STATUSES].map(s =>
+    `<button class="chip ${state.filter===s?"active":""}" data-filter="${s}">${s}</button>`).join(" ");
+  document.querySelectorAll("[data-filter]").forEach(chip =>
+    chip.addEventListener("click", () => { state.filter = chip.dataset.filter; renderChips(); loadLoads(); }));
+}
+async function loadLoads(){
+  const q = new URLSearchParams({status:state.filter, search:$("#loadSearch").value});
+  const {loads} = await api("/api/loads?" + q);
+  state.loads = loads;
+  $("#loadsEmpty").hidden = loads.length > 0;
+  $("#loadsBody").innerHTML = loads.map(l => {
+    const next = STATUSES[STATUSES.indexOf(l.status) + 1];
+    return `<tr>
+      <td><b>${l.reference}</b></td>
+      <td class="lane"><b>${l.origin} → ${l.destination}</b>
+        <small>${l.equipment} · ${l.miles} mi${l.broker ? " · " + l.broker : ""}</small></td>
+      <td>${fmtDate(l.pickup_date)}</td>
+      <td><span class="money">${money(l.rate)}</span><br><span class="rpm">$${l.rpm.toFixed(2)}/mi</span></td>
+      <td>${l.driver_name || '<span style="color:var(--muted)">Unassigned</span>'}</td>
+      <td>${pill(l.status)}</td>
+      <td><div class="row-actions">
+        ${next ? `<button class="mini" data-advance="${l.id}" data-next="${next}">→ ${next}</button>` : ""}
+        <button class="mini danger" data-delete-load="${l.id}">Delete</button>
+      </div></td></tr>`;
+  }).join("");
+  document.querySelectorAll("[data-advance]").forEach(b =>
+    b.addEventListener("click", async () => {
+      await api("/api/loads/" + b.dataset.advance,
+        {method:"PATCH", body:JSON.stringify({status:b.dataset.next})});
+      toast("Load moved to " + b.dataset.next + ".");
+      refreshAll();
+    }));
+  document.querySelectorAll("[data-delete-load]").forEach(b =>
+    b.addEventListener("click", async () => {
+      if(!confirm("Delete this load?")) return;
+      await api("/api/loads/" + b.dataset.deleteLoad, {method:"DELETE"});
+      toast("Load deleted.");
+      refreshAll();
+    }));
+}
+let searchTimer;
+$("#loadSearch").addEventListener("input", () => {
+  clearTimeout(searchTimer); searchTimer = setTimeout(loadLoads, 250);
+});
+
+/* ---------- drivers ---------- */
+async function loadDrivers(){
+  const {drivers} = await api("/api/drivers");
+  state.drivers = drivers;
+  $("#loadDriverSelect").innerHTML =
+    `<option value="">Unassigned for now</option>` +
+    drivers.map(d => `<option value="${d.id}">${d.name} · ${d.equipment}</option>`).join("");
+  $("#driversGrid").innerHTML = drivers.map((d,i) =>
+    `<div class="driver-card">
+       <div class="driver-head">${avatar(d.name,i)}
+         <div><b>${d.name}</b><small>${d.equipment} · ${d.home_base || "No home base"}</small></div>
+       </div>
+       ${pill(d.status)}
+       <div class="driver-stats">
+         <div><b>${d.loads_count}</b><small>Loads</small></div>
+         <div><b>${money(d.gross)}</b><small>Gross</small></div>
+         <div><b>${money(d.earnings)}</b><small>Driver pay</small></div>
+       </div>
+       <div class="driver-foot">
+         <small style="color:var(--muted)">${d.phone || "No phone"} · ${d.pay_percent}% pay</small>
+         <button class="mini danger" data-delete-driver="${d.id}">Remove</button>
+       </div>
+     </div>`).join("");
+  document.querySelectorAll("[data-delete-driver]").forEach(b =>
+    b.addEventListener("click", async () => {
+      if(!confirm("Remove this driver? Their loads stay on the board unassigned.")) return;
+      await api("/api/drivers/" + b.dataset.deleteDriver, {method:"DELETE"});
+      toast("Driver removed.");
+      refreshAll();
+    }));
+}
+
+/* ---------- modals + forms ---------- */
+document.querySelectorAll("[data-open]").forEach(b =>
+  b.addEventListener("click", () => $("#" + b.dataset.open).classList.add("open")));
+document.querySelectorAll("[data-close]").forEach(b =>
+  b.addEventListener("click", () => b.closest(".overlay").classList.remove("open")));
+document.querySelectorAll(".overlay").forEach(o =>
+  o.addEventListener("click", e => { if(e.target === o) o.classList.remove("open"); }));
+
+$("#loadForm").addEventListener("submit", async e => {
+  e.preventDefault();
+  const payload = Object.fromEntries(new FormData(e.target));
+  if(!payload.driver_id) delete payload.driver_id;
+  try{
+    const {load} = await api("/api/loads", {method:"POST", body:JSON.stringify(payload)});
+    $("#loadModal").classList.remove("open");
+    e.target.reset();
+    toast(`Load ${load.reference} booked at $${load.rpm.toFixed(2)}/mi.`);
+    refreshAll();
+  }catch(err){ $("#loadError").textContent = err.message; }
+});
+$("#driverForm").addEventListener("submit", async e => {
+  e.preventDefault();
+  const payload = Object.fromEntries(new FormData(e.target));
+  try{
+    const {driver} = await api("/api/drivers", {method:"POST", body:JSON.stringify(payload)});
+    $("#driverModal").classList.remove("open");
+    e.target.reset();
+    toast(driver.name + " added to the board.");
+    refreshAll();
+  }catch(err){ $("#driverError").textContent = err.message; }
+});
+
+async function refreshAll(){
+  await Promise.all([loadDashboard(), loadLoads(), loadDrivers()]);
+}
+renderChips();
+api("/api/me").then(d => enterApp(d.username)).catch(()=>{});
+</script>
+</body>
+</html>
